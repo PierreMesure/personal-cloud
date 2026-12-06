@@ -1,7 +1,31 @@
 # Caddy configuration
 
+{% if 'caddy' in podman_service_names %}
+{
+    default_bind fd/4 {
+        protocols h1 h2
+    }
+    default_bind fdgram/5 {
+        protocols h3
+    }
+    admin unix//run/caddy-admin.sock
+    auto_https disable_redirects
+}
+
+http:// {
+    bind fd/3 {
+        protocols h1
+    }
+    redir https://{host}{uri} permanent
+}
+
+{% endif %}
 {{ immich_domain }} {
+{% if 'caddy' in podman_service_names and 'immich' not in podman_service_names %}
+    reverse_proxy {{ docker_immich_address.stdout }}:2283
+{% else %}
     reverse_proxy immich_server:2283
+{% endif %}
 }
 
 {{ mealie_domain }} {

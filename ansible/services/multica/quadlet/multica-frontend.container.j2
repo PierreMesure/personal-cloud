@@ -9,7 +9,7 @@ Network=multica-internal.network
 Network=personal-cloud.network
 Environment=HOSTNAME=0.0.0.0
 Environment=REMOTE_API_URL=http://multica_backend:8080
-{% if 'caddy' not in podman_service_names %}
+{% if docker_services | length > 0 %}
 PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.multica }}:3000
 {% endif %}
 LogDriver=journald

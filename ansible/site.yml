@@ -41,6 +41,8 @@
         container_env_files: [multica-postgres.env]
       - name: caddy
         version: 2.11.9
+        runtime: podman
+        data_dirs: [caddy-data, caddy-config]
 
     podman_services: "{{ active_services | selectattr('runtime', 'defined') | selectattr('runtime', 'equalto', 'podman') | list }}"
     podman_service_names: "{{ podman_services | map(attribute='name') | list }}"
@@ -74,6 +76,27 @@
       include_role:
         name: storage
 
+    - name: Deploy Docker services before rootless Caddy
+      include_role:
+        name: docker_service
+      loop: "{{ docker_services }}"
+      loop_control:
+        loop_var: item
+      when: "'caddy' in podman_service_names"
+
+    - name: Read the private address of Docker-hosted Immich
+      ansible.builtin.command:
+        argv:
+          - docker
+          - inspect
+          - --format
+          - '{% raw %}{{ (index .NetworkSettings.Networks "immich_default").IPAddress }}{% endraw %}'
+          - immich_server
+      register: docker_immich_address
+      changed_when: false
+      failed_when: docker_immich_address.rc != 0 or not docker_immich_address.stdout
+      when: "'caddy' in podman_service_names and 'immich' not in podman_service_names"
+
     - name: Find the Docker bridge gateway during the migration
       ansible.builtin.command: docker network inspect immich_default
       register: docker_proxy_network
@@ -103,3 +126,4 @@
       loop: "{{ docker_services }}"
       loop_control:
         loop_var: item
+      when: "'caddy' not in podman_service_names"

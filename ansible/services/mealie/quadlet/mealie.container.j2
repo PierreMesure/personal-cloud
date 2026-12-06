@@ -4,7 +4,7 @@ Image=ghcr.io/mealie-recipes/mealie:{{ item.version }}
 Network=personal-cloud.network
 EnvironmentFile={{ podman_home }}/config/mealie.env
 Volume={{ podman_home }}/data/mealie:/app/data/
-{% if 'caddy' not in podman_service_names %}
+{% if docker_services | length > 0 %}
 PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.mealie }}:9000
 {% endif %}
 LogDriver=journald

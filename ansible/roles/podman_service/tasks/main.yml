@@ -45,12 +45,18 @@
     label: "{{ quadlet | basename }}"
   register: podman_app_units
 
+- name: Configure Caddy's public listeners
+  ansible.builtin.include_tasks: caddy.yml
+  when: item.name == 'caddy'
+
 - name: Reload the user manager and reconcile the application containers
   ansible.builtin.systemd_service:
     name: "{{ unit.quadlet | basename | regex_replace('[.]container[.]j2$', '.service') }}"
     scope: user
     daemon_reload: true
-    state: "{{ 'restarted' if unit.changed or podman_app_env.changed or podman_container_envs.changed else 'started' }}"
+    state: >-
+      {{ 'restarted' if unit.changed or podman_app_env.changed or podman_container_envs.changed
+      or (item.name == 'caddy' and (podman_caddy_config.changed or podman_caddy_socket.changed)) else 'started' }}
   become_user: "{{ podman_user }}"
   environment:
     XDG_RUNTIME_DIR: "/run/user/{{ podman_account.uid }}"

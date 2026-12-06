@@ -1,0 +1,52 @@
+---
+- name: Allow the user manager to bind the public web ports
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_unprivileged_port_start
+    value: '80'
+    sysctl_file: /etc/sysctl.d/85-personal-cloud-web-ports.conf
+    sysctl_set: true
+    state: present
+
+- name: Create the private Caddy configuration and user unit directories
+  ansible.builtin.file:
+    path: "{{ podman_home }}/{{ directory }}"
+    state: directory
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0700'
+  loop:
+    - config/caddy
+    - .config/systemd
+    - .config/systemd/user
+  loop_control:
+    loop_var: directory
+
+- name: Deploy the Caddyfile
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/services/caddy/Caddyfile.j2"
+    dest: "{{ podman_home }}/config/caddy/Caddyfile"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0600'
+  register: podman_caddy_config
+
+- name: Deploy Caddy's public socket unit
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/services/caddy/caddy.socket.j2"
+    dest: "{{ podman_home }}/.config/systemd/user/caddy.socket"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0600'
+  register: podman_caddy_socket
+
+- name: Start Caddy's direct public listeners
+  ansible.builtin.systemd_service:
+    name: caddy.socket
+    scope: user
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if podman_caddy_socket.changed else 'started' }}"
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_account.uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ podman_account.uid }}/bus"

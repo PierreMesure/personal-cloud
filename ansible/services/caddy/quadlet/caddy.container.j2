@@ -1,0 +1,20 @@
+[Unit]
+Requires=caddy.socket
+After=caddy.socket
+
+[Container]
+ContainerName=caddy
+Image=docker.io/library/caddy:{{ item.version }}-alpine
+Network=personal-cloud.network
+Volume={{ podman_home }}/config/caddy:/etc/caddy:ro
+Volume={{ podman_home }}/data/caddy-data:/data
+Volume={{ podman_home }}/data/caddy-config:/config
+LogDriver=journald
+Notify=true
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target
