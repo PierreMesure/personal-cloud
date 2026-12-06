@@ -1,0 +1,66 @@
+---
+- name: Install Podman and rootless runtime dependencies
+  ansible.builtin.apt:
+    name:
+      - acl
+      - aardvark-dns
+      - dbus-user-session
+      - podman
+      - slirp4netns
+      - uidmap
+    state: present
+
+- name: Create the rootless container account
+  ansible.builtin.user:
+    name: "{{ podman_user }}"
+    home: "{{ podman_home }}"
+    create_home: true
+    shell: /usr/sbin/nologin
+    password_lock: true
+  register: podman_account
+
+- name: Create private Podman configuration and data directories
+  ansible.builtin.file:
+    path: "{{ podman_home }}/{{ directory }}"
+    state: directory
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0700'
+  loop:
+    - .config
+    - .config/containers
+    - .config/containers/systemd
+    - config
+    - data
+  loop_control:
+    loop_var: directory
+
+- name: Use slirp4netns for the rootless network namespace on Ubuntu 26.04
+  ansible.builtin.copy:
+    dest: "{{ podman_home }}/.config/containers/containers.conf"
+    content: |
+      [network]
+      default_rootless_network_cmd = "slirp4netns"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0600'
+
+- name: Enable the container account systemd manager at boot
+  ansible.builtin.command:
+    cmd: "loginctl enable-linger {{ podman_user }}"
+    creates: "/var/lib/systemd/linger/{{ podman_user }}"
+
+- name: Start the container account systemd manager
+  ansible.builtin.systemd_service:
+    name: "user@{{ podman_account.uid }}.service"
+    state: started
+
+- name: Define the shared Podman application network
+  ansible.builtin.copy:
+    dest: "{{ podman_home }}/.config/containers/systemd/personal-cloud.network"
+    content: |
+      [Network]
+      NetworkName=personal-cloud
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0600'

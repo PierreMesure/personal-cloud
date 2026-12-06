@@ -5,7 +5,11 @@
 }
 
 {{ mealie_domain }} {
+{% if 'mealie' in podman_service_names and 'caddy' not in podman_service_names %}
+    reverse_proxy {{ docker_proxy_gateway }}:{{ migration_proxy_ports.mealie }}
+{% else %}
     reverse_proxy mealie:9000
+{% endif %}
 }
 
 {{ vikunja_domain }} {

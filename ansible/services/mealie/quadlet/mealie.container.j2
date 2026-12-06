@@ -1,0 +1,20 @@
+[Container]
+ContainerName=mealie
+Image=ghcr.io/mealie-recipes/mealie:{{ item.version }}
+Network=personal-cloud.network
+EnvironmentFile={{ podman_home }}/config/mealie.env
+Volume={{ podman_home }}/data/mealie:/app/data/
+{% if 'caddy' not in podman_service_names %}
+PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.mealie }}:9000
+{% endif %}
+LogDriver=journald
+HealthCmd=/app/healthcheck.sh
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

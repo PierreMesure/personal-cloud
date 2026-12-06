@@ -1,0 +1,47 @@
+---
+- name: Create application data directories
+  ansible.builtin.file:
+    path: "{{ podman_home }}/data/{{ data_dir }}"
+    state: directory
+  become_user: "{{ podman_user }}"
+  loop: "{{ item.data_dirs | default([]) }}"
+  loop_control:
+    loop_var: data_dir
+
+- name: Deploy the application environment
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/services/{{ item.name }}/.env.j2"
+    dest: "{{ podman_home }}/config/{{ item.name }}.env"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0600'
+  when: lookup('fileglob', playbook_dir + '/services/' + item.name + '/.env.j2') | length > 0
+  register: podman_app_env
+
+- name: Deploy the application Quadlets
+  ansible.builtin.template:
+    src: "{{ quadlet }}"
+    dest: "{{ podman_home }}/.config/containers/systemd/{{ quadlet | basename | regex_replace('[.]j2$', '') }}"
+    owner: "{{ podman_user }}"
+    group: "{{ podman_account.group }}"
+    mode: '0600'
+  loop: "{{ query('fileglob', playbook_dir + '/services/' + item.name + '/quadlet/*.j2') | sort }}"
+  loop_control:
+    loop_var: quadlet
+    label: "{{ quadlet | basename }}"
+  register: podman_app_units
+
+- name: Reload the user manager and reconcile the application containers
+  ansible.builtin.systemd_service:
+    name: "{{ unit.quadlet | basename | regex_replace('[.]container[.]j2$', '.service') }}"
+    scope: user
+    daemon_reload: true
+    state: "{{ 'restarted' if unit.changed or podman_app_env.changed else 'started' }}"
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_account.uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ podman_account.uid }}/bus"
+  loop: "{{ podman_app_units.results | selectattr('quadlet', 'search', '[.]container[.]j2$') | list }}"
+  loop_control:
+    loop_var: unit
+    label: "{{ unit.quadlet | basename }}"
