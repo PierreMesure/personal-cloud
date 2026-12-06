@@ -2,7 +2,7 @@ name: caddy
 
 services:
   caddy:
-    image: caddy:2.11.9-alpine
+    image: caddy:{{ item.version }}-alpine
     container_name: caddy
     restart: always
     ports:

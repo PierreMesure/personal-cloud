@@ -24,8 +24,8 @@ To provision the server or apply configuration changes, run:
 
 Deployment upgrades Ubuntu packages within the installed release, pulls the configured
 container images, and waits up to five minutes for each Compose project to become
-running or healthy. Application releases are pinned in the service templates; review
-upstream upgrade notes and update those pins deliberately.
+running or healthy. Review upstream upgrade notes before changing the application
+versions in `ansible/site.yml`.
 
 Before upgrading, stop application writers and back up PostgreSQL, SQLite databases,
 uploaded files, Compose files, and `.env` files. Keep the previous images for recovery;
