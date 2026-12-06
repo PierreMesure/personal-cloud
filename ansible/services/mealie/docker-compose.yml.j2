@@ -5,8 +5,6 @@ services:
     image: ghcr.io/mealie-recipes/mealie:{{ item.version }}
     container_name: mealie
     restart: always
-    ports:
-      - "9001:9000"
     volumes:
       - mealie-data:/app/data/
     env_file:
