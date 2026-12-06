@@ -28,6 +28,8 @@
         data_dirs: [mealie]
       - name: karakeep
         version: 0.36.0
+        runtime: podman
+        data_dirs: [karakeep, karakeep-meilisearch]
       - name: vikunja
         version: 2.8.0
         runtime: podman
@@ -43,6 +45,7 @@
     migration_proxy_ports:
       mealie: 19001
       vikunja: 13456
+      karakeep: 13000
 
     # Additional DNS names for services that expose more than one public endpoint.
     additional_dns_services:

@@ -1,0 +1,27 @@
+[Unit]
+Requires=karakeep-chrome.service karakeep-meilisearch.service
+After=karakeep-chrome.service karakeep-meilisearch.service
+
+[Container]
+ContainerName=karakeep_web
+Image=ghcr.io/karakeep-app/karakeep:{{ item.version }}
+Network=personal-cloud.network
+EnvironmentFile={{ podman_home }}/config/karakeep.env
+Environment=MEILI_ADDR=http://karakeep_meilisearch:7700
+Environment=BROWSER_WEB_URL=http://karakeep_chrome:9222
+Environment=DATA_DIR=/data
+Volume={{ podman_home }}/data/karakeep:/data
+{% if 'caddy' not in podman_service_names %}
+PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.karakeep }}:3000
+{% endif %}
+LogDriver=journald
+HealthCmd=wget -q -O /dev/null http://127.0.0.1:3000/api/health
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

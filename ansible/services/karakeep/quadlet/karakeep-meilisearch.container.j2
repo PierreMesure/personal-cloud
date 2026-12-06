@@ -1,0 +1,18 @@
+[Container]
+ContainerName=karakeep_meilisearch
+Image=docker.io/getmeili/meilisearch:v1.55.1
+Network=personal-cloud.network
+EnvironmentFile={{ podman_home }}/config/karakeep.env
+Environment=MEILI_NO_ANALYTICS=true
+Volume={{ podman_home }}/data/karakeep-meilisearch:/meili_data
+LogDriver=journald
+HealthCmd=curl -fsS http://127.0.0.1:7700/health
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

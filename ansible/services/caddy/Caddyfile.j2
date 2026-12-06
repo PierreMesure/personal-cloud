@@ -21,7 +21,11 @@
 }
 
 {{ karakeep_domain }} {
+{% if 'karakeep' in podman_service_names and 'caddy' not in podman_service_names %}
+    reverse_proxy {{ docker_proxy_gateway }}:{{ migration_proxy_ports.karakeep }}
+{% else %}
     reverse_proxy karakeep_web:3000
+{% endif %}
 }
 
 {{ multica_domain }} {
