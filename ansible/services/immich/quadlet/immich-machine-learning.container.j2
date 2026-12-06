@@ -1,0 +1,19 @@
+[Container]
+ContainerName=immich_machine_learning
+Image=ghcr.io/immich-app/immich-machine-learning:{{ item.version }}-armnn
+Network=personal-cloud.network
+NetworkAlias=immich-machine-learning
+EnvironmentFile={{ podman_home }}/config/immich.env
+Environment=MACHINE_LEARNING_MODEL_REVISION=v2
+Volume={{ podman_home }}/data/immich-model-cache:/cache
+LogDriver=journald
+HealthCmd=python3 healthcheck.py
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

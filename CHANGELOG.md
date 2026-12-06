@@ -2,6 +2,10 @@
 
 All notable changes to this project and the target server will be documented in this file.
 
+## v2026-12-06
+
+- Migrated all six services to rootless Podman managed by systemd Quadlets.
+
 ## v2026-11-15
 
 ### Changed

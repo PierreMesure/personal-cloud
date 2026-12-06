@@ -9,9 +9,6 @@ Network=multica-internal.network
 Network=personal-cloud.network
 EnvironmentFile={{ podman_home }}/config/multica.env
 Volume={{ podman_home }}/data/multica-uploads:/app/data/uploads
-{% if docker_services | length > 0 %}
-PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.multica_api }}:8080
-{% endif %}
 LogDriver=journald
 
 [Service]

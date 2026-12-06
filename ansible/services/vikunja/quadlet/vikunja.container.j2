@@ -6,9 +6,6 @@ User=0:0
 EnvironmentFile={{ podman_home }}/config/vikunja.env
 Volume={{ podman_home }}/data/vikunja-files:/app/vikunja/files
 Volume={{ podman_home }}/data/vikunja-db:/db
-{% if docker_services | length > 0 %}
-PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.vikunja }}:3456
-{% endif %}
 LogDriver=journald
 
 [Service]

@@ -22,37 +22,28 @@
     active_services:
       - name: immich
         version: v3.4.2
+        data_dirs: [immich-postgres, immich-model-cache, immich-valkey]
+        data_owners:
+          immich-valkey: '999:999'
+        container_env_files: [immich-postgres.env]
       - name: mealie
         version: v3.32.0
-        runtime: podman
         data_dirs: [mealie]
+        data_owners:
+          mealie: '1000:1000'
       - name: karakeep
         version: 0.36.0
-        runtime: podman
         data_dirs: [karakeep, karakeep-meilisearch]
       - name: vikunja
         version: 2.8.0
-        runtime: podman
         data_dirs: [vikunja-db, vikunja-files]
       - name: multica
         version: v0.14.1
-        runtime: podman
         data_dirs: [multica-pgdata, multica-uploads]
         container_env_files: [multica-postgres.env]
       - name: caddy
         version: 2.11.9
-        runtime: podman
         data_dirs: [caddy-data, caddy-config]
-
-    podman_services: "{{ active_services | selectattr('runtime', 'defined') | selectattr('runtime', 'equalto', 'podman') | list }}"
-    podman_service_names: "{{ podman_services | map(attribute='name') | list }}"
-    docker_services: "{{ active_services | rejectattr('name', 'in', podman_service_names) | list }}"
-    migration_proxy_ports:
-      mealie: 19001
-      vikunja: 13456
-      karakeep: 13000
-      multica: 13001
-      multica_api: 18080
 
     # Additional DNS names for services that expose more than one public endpoint.
     additional_dns_services:
@@ -63,11 +54,6 @@
       include_role:
         name: common
 
-    - name: Run docker installation
-      include_role:
-        name: docker
-      when: docker_services | length > 0
-
     - name: Configure DNS records
       include_role:
         name: dns
@@ -76,54 +62,13 @@
       include_role:
         name: storage
 
-    - name: Deploy Docker services before rootless Caddy
-      include_role:
-        name: docker_service
-      loop: "{{ docker_services }}"
-      loop_control:
-        loop_var: item
-      when: "'caddy' in podman_service_names"
-
-    - name: Read the private address of Docker-hosted Immich
-      ansible.builtin.command:
-        argv:
-          - docker
-          - inspect
-          - --format
-          - '{% raw %}{{ (index .NetworkSettings.Networks "immich_default").IPAddress }}{% endraw %}'
-          - immich_server
-      register: docker_immich_address
-      changed_when: false
-      failed_when: docker_immich_address.rc != 0 or not docker_immich_address.stdout
-      when: "'caddy' in podman_service_names and 'immich' not in podman_service_names"
-
-    - name: Find the Docker bridge gateway during the migration
-      ansible.builtin.command: docker network inspect immich_default
-      register: docker_proxy_network
-      changed_when: false
-      when: podman_services | length > 0 and docker_services | length > 0
-
-    - name: Record the Docker bridge gateway for temporary proxy connections
-      ansible.builtin.set_fact:
-        docker_proxy_gateway: "{{ (docker_proxy_network.stdout | from_json)[0].IPAM.Config[0].Gateway }}"
-      when: podman_services | length > 0 and docker_services | length > 0
-
     - name: Set up rootless Podman
       include_role:
         name: podman
-      when: podman_services | length > 0
 
     - name: Deploy Podman services
       include_role:
         name: podman_service
-      loop: "{{ podman_services }}"
+      loop: "{{ active_services }}"
       loop_control:
         loop_var: item
-
-    - name: Deploy services still on Docker
-      include_role:
-        name: docker_service
-      loop: "{{ docker_services }}"
-      loop_control:
-        loop_var: item
-      when: "'caddy' not in podman_service_names"

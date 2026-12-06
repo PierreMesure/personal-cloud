@@ -7,6 +7,25 @@
   loop: "{{ item.data_dirs | default([]) }}"
   loop_control:
     loop_var: data_dir
+  register: podman_data_directories
+
+- name: Set container ownership on newly created data directories
+  ansible.builtin.command:
+    argv:
+      - podman
+      - unshare
+      - chown
+      - "{{ item.data_owners[directory.data_dir] }}"
+      - "{{ directory.path }}"
+    chdir: "{{ podman_home }}"
+  become_user: "{{ podman_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ podman_account.uid }}"
+  loop: "{{ podman_data_directories.results }}"
+  loop_control:
+    loop_var: directory
+    label: "{{ directory.data_dir }}"
+  when: directory.changed and directory.data_dir in (item.data_owners | default({}))
 
 - name: Deploy the application environment
   ansible.builtin.template:

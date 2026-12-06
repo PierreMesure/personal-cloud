@@ -1,0 +1,17 @@
+[Container]
+ContainerName=immich_redis
+Image=docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+Network=personal-cloud.network
+NetworkAlias=redis
+Volume={{ podman_home }}/data/immich-valkey:/data
+LogDriver=journald
+HealthCmd=redis-cli ping | grep -q PONG
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

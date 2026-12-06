@@ -15,9 +15,9 @@ This document outlines the hardware and software specifications of the managed V
 
 - **Operating System:** Ubuntu 26.04.1 LTS (Resolute Raccoon)
 - **Kernel:** Linux 7.0.0-44-generic
-- **Container Runtime:** Docker Engine 29.10.1, Compose 5.8.1, containerd 2.4.2 (Ubuntu 26.04 packages)
+- **Container Runtime:** Rootless Podman 5.7.0 with systemd Quadlets
 - **Host Dependencies:** systemd 259.9, OpenSSH 10.2p1, Python 3.14.4
-- **Security:** Fail2Ban enabled (SSH protection)
+- **Security:** Fail2Ban protects SSH. Hetzner permits inbound `22/tcp`, `80/tcp`, `443/tcp`, `443/udp`, and ICMP.
 - **Public IP:** Stored in .env
 
 ## Applications
@@ -35,6 +35,6 @@ This document outlines the hardware and software specifications of the managed V
 | Immich PostgreSQL | 14.19, VectorChord 0.4.3 (upstream-pinned image) |
 | Karakeep Meilisearch | 1.55.1 |
 
-Docker waits for the CIFS Storage Box mount before starting. The existing photo
-library is stored at `/mnt/storage-box/immich-library`; application databases are
-stored on local disk.
+Immich's Quadlet requires the CIFS mount at `/mnt/storage-box` before binding the
+photo library. Application databases are stored on local disk. Caddy uses
+systemd sockets for public HTTP, HTTPS, and HTTP/3.

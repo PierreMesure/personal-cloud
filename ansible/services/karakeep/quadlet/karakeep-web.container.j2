@@ -11,9 +11,6 @@ Environment=MEILI_ADDR=http://karakeep_meilisearch:7700
 Environment=BROWSER_WEB_URL=http://karakeep_chrome:9222
 Environment=DATA_DIR=/data
 Volume={{ podman_home }}/data/karakeep:/data
-{% if docker_services | length > 0 %}
-PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.karakeep }}:3000
-{% endif %}
 LogDriver=journald
 HealthCmd=wget -q -O /dev/null http://127.0.0.1:3000/api/health
 HealthInterval=10s

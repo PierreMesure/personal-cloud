@@ -1,0 +1,26 @@
+[Unit]
+Requires=immich-postgres.service immich-redis.service
+After=immich-postgres.service immich-redis.service
+StartLimitIntervalSec=0
+
+[Container]
+ContainerName=immich_server
+Image=ghcr.io/immich-app/immich-server:{{ item.version }}
+Network=personal-cloud.network
+NetworkAlias=immich-server
+EnvironmentFile={{ podman_home }}/config/immich.env
+Volume=/mnt/storage-box/immich-library:/data
+Volume=/etc/localtime:/etc/localtime:ro
+LogDriver=journald
+HealthCmd=immich-healthcheck
+HealthInterval=10s
+Notify=healthy
+
+[Service]
+ExecStartPre=/bin/sh -ec 'findmnt -rn -o FSTYPE --mountpoint /mnt/storage-box | grep -Fxq cifs && test -d /mnt/storage-box/immich-library'
+Restart=always
+RestartSec=10s
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target
