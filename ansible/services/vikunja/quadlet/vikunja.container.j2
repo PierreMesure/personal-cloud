@@ -1,0 +1,19 @@
+[Container]
+ContainerName=vikunja
+Image=docker.io/vikunja/vikunja:{{ item.version }}
+Network=personal-cloud.network
+User=0:0
+EnvironmentFile={{ podman_home }}/config/vikunja.env
+Volume={{ podman_home }}/data/vikunja-files:/app/vikunja/files
+Volume={{ podman_home }}/data/vikunja-db:/db
+{% if 'caddy' not in podman_service_names %}
+PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.vikunja }}:3456
+{% endif %}
+LogDriver=journald
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

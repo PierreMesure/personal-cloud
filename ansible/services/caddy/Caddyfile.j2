@@ -13,7 +13,11 @@
 }
 
 {{ vikunja_domain }} {
+{% if 'vikunja' in podman_service_names and 'caddy' not in podman_service_names %}
+    reverse_proxy {{ docker_proxy_gateway }}:{{ migration_proxy_ports.vikunja }}
+{% else %}
     reverse_proxy vikunja:3456
+{% endif %}
 }
 
 {{ karakeep_domain }} {
