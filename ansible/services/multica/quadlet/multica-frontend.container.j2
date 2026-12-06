@@ -1,0 +1,22 @@
+[Unit]
+Requires=multica-backend.service
+After=multica-backend.service
+
+[Container]
+ContainerName=multica_frontend
+Image=ghcr.io/multica-ai/multica-web:{{ item.version }}
+Network=multica-internal.network
+Network=personal-cloud.network
+Environment=HOSTNAME=0.0.0.0
+Environment=REMOTE_API_URL=http://multica_backend:8080
+{% if 'caddy' not in podman_service_names %}
+PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.multica }}:3000
+{% endif %}
+LogDriver=journald
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

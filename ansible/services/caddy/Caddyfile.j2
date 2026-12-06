@@ -28,21 +28,28 @@
 {% endif %}
 }
 
+{% if 'multica' in podman_service_names and 'caddy' not in podman_service_names %}
+{% set multica_backend = docker_proxy_gateway ~ ':' ~ migration_proxy_ports.multica_api %}
+{% set multica_frontend = docker_proxy_gateway ~ ':' ~ migration_proxy_ports.multica %}
+{% else %}
+{% set multica_backend = 'multica_backend:8080' %}
+{% set multica_frontend = 'multica_frontend:3000' %}
+{% endif %}
 {{ multica_domain }} {
     # Keep browser traffic same-origin for cookies and CSRF protection.
     @websocket path /ws /ws/*
     handle @websocket {
-        reverse_proxy multica_backend:8080 {
+        reverse_proxy {{ multica_backend }} {
             flush_interval -1
         }
     }
     handle {
-        reverse_proxy multica_frontend:3000
+        reverse_proxy {{ multica_frontend }}
     }
 }
 
 {{ multica_api_domain }} {
-    reverse_proxy multica_backend:8080 {
+    reverse_proxy {{ multica_backend }} {
         flush_interval -1
     }
 }

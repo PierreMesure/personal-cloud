@@ -1,0 +1,22 @@
+[Unit]
+Requires=multica-postgres.service
+After=multica-postgres.service
+
+[Container]
+ContainerName=multica_backend
+Image=ghcr.io/multica-ai/multica-backend:{{ item.version }}
+Network=multica-internal.network
+Network=personal-cloud.network
+EnvironmentFile={{ podman_home }}/config/multica.env
+Volume={{ podman_home }}/data/multica-uploads:/app/data/uploads
+{% if 'caddy' not in podman_service_names %}
+PublishPort={{ docker_proxy_gateway }}:{{ migration_proxy_ports.multica_api }}:8080
+{% endif %}
+LogDriver=journald
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

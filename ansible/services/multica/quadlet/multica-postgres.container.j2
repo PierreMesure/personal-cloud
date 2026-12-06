@@ -1,0 +1,17 @@
+[Container]
+ContainerName=multica_postgres
+Image=docker.io/pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+Network=multica-internal.network
+EnvironmentFile={{ podman_home }}/config/multica-postgres.env
+Volume={{ podman_home }}/data/multica-pgdata:/var/lib/postgresql/data
+LogDriver=journald
+HealthCmd=pg_isready -U multica -d multica
+HealthInterval=5s
+Notify=healthy
+
+[Service]
+Restart=always
+TimeoutStartSec=360
+
+[Install]
+WantedBy=default.target

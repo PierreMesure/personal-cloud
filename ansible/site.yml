@@ -36,6 +36,9 @@
         data_dirs: [vikunja-db, vikunja-files]
       - name: multica
         version: v0.14.1
+        runtime: podman
+        data_dirs: [multica-pgdata, multica-uploads]
+        container_env_files: [multica-postgres.env]
       - name: caddy
         version: 2.11.9
 
@@ -46,6 +49,8 @@
       mealie: 19001
       vikunja: 13456
       karakeep: 13000
+      multica: 13001
+      multica_api: 18080
 
     # Additional DNS names for services that expose more than one public endpoint.
     additional_dns_services:
